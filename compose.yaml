@@ -44,6 +44,8 @@ services:
     volumes:
       # almacenamiento persistente
       - dbdata:/var/lib/mysql
+      # MariaDB ejecuta los scripts al inicializar un volumen vacío
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # comprobar la conexión y la inicialización de innodb
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]

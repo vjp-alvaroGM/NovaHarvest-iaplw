@@ -80,36 +80,12 @@ El servicio `db` debe aparecer como `healthy`.
 PHP y Adminer esperan a que MariaDB supere su comprobación de estado.
 nginx arranca después de PHP.
 
-### Cargar las tablas y los datos iniciales
+### Carga automática de datos
 
-Este paso se realiza una vez, después del primer arranque de MariaDB
-con un volumen nuevo.
-
-Copiar el script al contenedor:
-
-```bash
-docker compose cp ./db/novaharvest.sql db:/tmp/novaharvest.sql
-```
-
-Abrir el cliente de MariaDB como root:
-
-```bash
-docker compose exec db mariadb --default-character-set=utf8mb4 -u root -p
-```
-
-Introducir la contraseña configurada en `DB_ROOT_PASSWORD`.
-Dentro del cliente de MariaDB, ejecutar:
-
-```sql
-SOURCE /tmp/novaharvest.sql;
-SHOW TABLES FROM novaharvest;
-SELECT * FROM novaharvest.excedentes;
-SHOW GRANTS FOR 'novaharvest_app'@'%';
-EXIT;
-```
-
-Deben aparecer las tablas `excedentes` y `avisos`, cinco productos
-y los permisos `SELECT, INSERT` sobre `novaharvest.*`.
+Al arrancar con el volumen `dbdata` vacío, MariaDB ejecuta
+`db/init/01-novaharvest.sql`. El script crea las tablas `excedentes` y
+`avisos`, inserta cinco productos y ajusta los permisos de `novaharvest_app`.
+En los siguientes arranques conserva los datos y omite el script.
 
 ### Direcciones
 
@@ -176,7 +152,7 @@ Para reconstruir el entorno:
 docker compose up -d --build
 ```
 
-Después hay que repetir la carga de `db/novaharvest.sql`.
+MariaDB vuelve a cargar los datos iniciales automáticamente.
 
 Las variables de inicialización `MARIADB_*` se aplican cuando el
 volumen de MariaDB está vacío. Cambiar una contraseña en `.env`
@@ -224,7 +200,7 @@ flowchart TD
 |---|---|---|---|
 | `web` | `nginx:1.27-alpine` | `8080:80` y `8443:443` | `./web`, configuración de nginx y certificados, en solo lectura |
 | `php` | Construida desde `php:8.3-fpm-alpine` | Ninguno | `./web` y archivos de configuración, en solo lectura |
-| `db` | `mariadb:11` | Ninguno | Volumen `dbdata` en `/var/lib/mysql` |
+| `db` | `mariadb:11` | Ninguno | Volumen `dbdata` en `/var/lib/mysql` y `./db/init` en `/docker-entrypoint-initdb.d` (solo lectura) |
 | `adminer` | `adminer:5` | `127.0.0.1:8081:8080` | Sin volumen propio |
 
 Compose crea una red compartida. Los servicios se localizan por su
@@ -259,7 +235,7 @@ Esto permite que ambos utilicen la misma ruta para cada script.
 | `php/Dockerfile` | `php` | Se utiliza al construir la imagen | Instala `pdo_mysql` y `mysqli` |
 | `php/www.conf` | `php` | `/usr/local/etc/php-fpm.d/www.conf` | Configura el pool de PHP-FPM y sus procesos |
 | `php/php.ini` | `php` | `/usr/local/etc/php/conf.d/novaharvest.ini` | Configura memoria, errores y zona horaria |
-| `db/novaharvest.sql` | `db` | Se copia a `/tmp/novaharvest.sql` para cargarlo | Crea tablas, datos iniciales y privilegios |
+| `db/init/01-novaharvest.sql` | `db` | `/docker-entrypoint-initdb.d/01-novaharvest.sql` | Crea tablas, datos iniciales y privilegios |
 
 ### Medidas aplicadas
 
