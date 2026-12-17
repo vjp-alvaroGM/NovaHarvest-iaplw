@@ -269,7 +269,8 @@ Esto permite que ambos utilicen la misma ruta para cada script.
 - `.env` y los certificados están excluidos de Git.
 - El acceso a la web utiliza HTTPS.
 - PHP tiene `display_errors = Off` y `log_errors = On`.
-- nginx limita el cuerpo de las peticiones a 64 KB.
+- nginx limita el cuerpo de las peticiones a 64 KB. Si se supera el límite,
+  devuelve el código 413 y muestra la página interna `web/413.html`.
 - Las inserciones de avisos utilizan consultas preparadas.
 - Las páginas de error están configuradas como `internal`.
 
