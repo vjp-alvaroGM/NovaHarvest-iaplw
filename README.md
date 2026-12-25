@@ -50,22 +50,18 @@ Compose lee `.env` y sustituye las referencias `${VAR}` del archivo
 
 ### Generar el certificado
 
-Desde Linux o Git Bash en Windows:
+Desde la raíz del proyecto, en Linux o Git Bash:
 
 ```bash
-mkdir -p nginx/certs
-MSYS_NO_PATHCONV=1 openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout nginx/certs/novaharvest.key -out nginx/certs/novaharvest.crt -subj "/CN=localhost"
+./scripts/generar-certificados.sh
 ```
 
-`MSYS_NO_PATHCONV=1` evita que Git Bash convierta el valor
-`/CN=localhost` en una ruta de Windows.
-
-Se generan dos archivos:
-
-- `novaharvest.crt`, el certificado autofirmado para localhost.
-- `novaharvest.key`, su clave privada.
-
-La carpeta `nginx/certs/` está excluida del repositorio.
+El script crea `nginx/certs/` si hace falta y genera una clave privada
+(`novaharvest.key`) y un certificado autofirmado (`novaharvest.crt`)
+válido durante 365 días para `novaharvest.test`, `blog.novaharvest.test`
+y `localhost`. Cada ejecución sustituye ambos archivos. Si nginx ya está
+en marcha, reinicia el servicio con `docker compose restart web` para
+cargar el nuevo certificado. La carpeta queda fuera de Git.
 
 ### Levantar el entorno
 
@@ -230,6 +226,7 @@ Esto permite que ambos utilicen la misma ruta para cada script.
 | `.env` | Compose | Lo lee Compose en el equipo anfitrión | Contiene los valores reales de las variables |
 | `.env.example` | Preparación | Sirve de plantilla en el equipo anfitrión | Documenta las variables necesarias |
 | `nginx/default.conf` | `web` | `/etc/nginx/conf.d/default.conf` | Configura HTTPS, redirección, errores, compresión, Markdown y FastCGI |
+| `scripts/generar-certificados.sh` | Equipo local | Se ejecuta fuera de los contenedores | Genera el certificado y la clave privada |
 | `nginx/certs/novaharvest.crt` | `web` | `/etc/nginx/certs/novaharvest.crt` | Certificado autofirmado |
 | `nginx/certs/novaharvest.key` | `web` | `/etc/nginx/certs/novaharvest.key` | Clave privada del certificado |
 | `php/Dockerfile` | `php` | Se utiliza al construir la imagen | Instala `pdo_mysql` y `mysqli` |
